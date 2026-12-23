@@ -45,9 +45,11 @@ The application combines document processing, vector embeddings, semantic retrie
 
 > **Development status**
 >
-> This project is under active development. The diagrams describe
-> the intended architecture, including components currently being
-> implemented and planned enhancements.
+> This project is under active development. The **implemented**
+> Phase 1 application is a Groq-powered conversational chat with
+> separate in-memory sessions. Many diagrams describe the intended
+> RAG, agent and MCP architecture and should be read as planned
+> components unless identified as implemented below.
 
 ---
 
@@ -94,23 +96,26 @@ flowchart TD
 
 ## Features
 
-### Core Application
+### Implemented in the current application
 
 | Feature | Description |
 |---------|-------------|
-| AI Chat | Natural language interaction with an LLM |
+| AI Chat | Natural language interaction with Groq through LangChain.js |
+| Conversation Memory | Separate in-memory server sessions retain recent messages |
+| Markdown Responses | Assistant responses can be rendered as Markdown |
+| Clear Session | A clear action removes the selected in-memory conversation |
+| Loading and Error States | The UI shows request progress and safe API error messages |
+
+### Planned features (not implemented in the current application)
+
+| Feature | Description |
+|---------|-------------|
 | Document Upload | Upload PDF and text documents |
 | Text Extraction | Extract readable document content |
 | Semantic Search | Retrieve information based on meaning |
 | Document Q&A | Ask questions about uploaded materials |
 | Contextual Responses | Generate answers using retrieved information |
 | Source Citations | Reference relevant document sections |
-
-### Planned AI Capabilities
-
-| Feature | Description |
-|---------|-------------|
-| Conversation Memory | Maintain context across interactions |
 | Document Summarisation | Generate concise document summaries |
 | Quiz Generation | Create questions from study materials |
 | AI Agents | Select appropriate tools for user requests |
@@ -521,36 +526,26 @@ flowchart LR
 
 ## Project Structure
 
-The intended application structure separates frontend components, backend services and AI processing.
+The current application structure is smaller than the intended RAG/agent architecture.
 
 ```text
 ai-study-assistant/
-│
 ├── backend/
 │   ├── src/
-│   │   ├── controllers/
-│   │   ├── routes/
-│   │   ├── services/
-│   │   ├── utils/
-│   │   ├── middleware/
 │   │   └── index.js
-│   │
 │   ├── .env.example
 │   └── package.json
-│
 ├── frontend/
 │   ├── src/
-│   │   ├── components/
-│   │   ├── services/
-│   │   ├── assets/
-│   │   └── App.jsx
-│   │
+│   │   ├── main.jsx
+│   │   └── styles.css
+│   ├── index.html
+│   ├── vite.config.js
+│   ├── .env.example
 │   └── package.json
-│
-├── docs/
-│   └── screenshots/
-│
+├── .env.example
 ├── .gitignore
+├── package-lock.json
 ├── package.json
 └── README.md
 ```
@@ -558,8 +553,6 @@ ai-study-assistant/
 ---
 
 ## Installation
-
-Setup instructions apply once the application source files have been published.
 
 ### Prerequisites
 
@@ -575,41 +568,39 @@ git clone https://github.com/Shreyansh0shah/ai-study-assistant.git
 cd ai-study-assistant
 ```
 
-### Backend Setup
+### Install dependencies
+
+From the project root:
 
 ```bash
-cd backend
-npm install
+npm ci
 ```
 
-Create the environment configuration file.
+Create backend configuration:
 
 ```bash
-cp .env.example .env
+cp backend/.env.example backend/.env
 ```
 
-Configure the following variables.
+Set `GROQ_API_KEY` in `backend/.env` to a valid Groq key. The placeholder
+value is rejected by the backend.
 
 ```env
 GROQ_API_KEY=your_groq_api_key
 GROQ_MODEL=openai/gpt-oss-20b
+GROQ_BASE_URL=https://api.groq.com/openai/v1
 PORT=3001
+FRONTEND_URL=http://localhost:5173
 ```
 
-Start the backend server.
+Start the backend and frontend in separate terminals from the project root:
 
 ```bash
-npm run dev
+npm run dev:backend
 ```
 
-### Frontend Setup
-
-Open a separate terminal from the project root.
-
 ```bash
-cd frontend
-npm install
-npm run dev
+npm run dev:frontend
 ```
 
 ### Development URLs
@@ -625,7 +616,11 @@ npm run dev
 |----------|---------|
 | GROQ_API_KEY | Groq API authentication |
 | GROQ_MODEL | Selected language model |
+| GROQ_BASE_URL | Groq OpenAI-compatible API base URL |
 | PORT | Backend server port |
+| FRONTEND_URL | Allowed frontend origin |
+| VITE_API_BASE_URL | Optional frontend API base URL |
+| VITE_DEV_API_PROXY_TARGET | Frontend development proxy target |
 
 Generate an API key through the [Groq Console](https://console.groq.com/keys).
 
