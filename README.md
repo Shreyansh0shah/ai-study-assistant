@@ -1,7 +1,7 @@
 <div align="center">
 
 # AI Study Assistant
-
+ 
 ### Intelligent Document Understanding & Conversational AI
 
 An AI-powered study assistant designed to transform study materials into interactive knowledge using Large Language Models, semantic search and Retrieval-Augmented Generation.
