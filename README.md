@@ -1,5 +1,6 @@
 <div align="center">
 
+
 # AI Study Assistant
  
 ### Intelligent Document Understanding & Conversational AI
