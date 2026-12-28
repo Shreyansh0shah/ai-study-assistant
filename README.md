@@ -8,7 +8,7 @@
  
 ### Intelligent Document Understanding & Conversational AI
 
-An AI-powered study assistant designed to transform study materials into interactive knowledge using Large Language Models, semantic search and Retrieval-Augmented Generation.
+An AI-powered study assistant designed to transform study materials into interactive knowledge using Large Language Models, TF-IDF search and Retrieval-Augmented Generation.
 
 ![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
 ![Node.js](https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)
@@ -37,7 +37,11 @@ An AI-powered study assistant designed to transform study materials into interac
 
 AI Study Assistant is a full-stack Generative AI application designed to help students and developers interact with educational documents through natural language.
 
-The application combines document processing, vector embeddings, semantic retrieval and Large Language Models to generate contextual responses supported by relevant source material.
+Use the paperclip to attach one text-based PDF (up to 10 MB, 150 pages and 600,000 extracted characters). Scans need OCR first. Removing the file returns to general chat. Clear or reload to discard the conversation.
+
+PDF.js extracts text in the browser. Each page is split into passages of up to 1,120 characters with 160 characters of overlap. The browser ranks sparse TF-IDF vectors by cosine similarity and sends up to five passages, their page numbers, the question and up to 20 recent messages from that conversation to the server for Groq. No external vector database or separate embedding API is required.
+
+Use terms from the document for better matches. Overviews sample excerpts and can miss details. Expand **View excerpts** to check citations, which refer to PDF page positions. Avoid sensitive files.
 
 ### Project Objectives
 
@@ -57,76 +61,11 @@ The application combines document processing, vector embeddings, semantic retrie
 
 ---
 
-## Application Workflow
-
-```mermaid
-flowchart TD
-    A([User]) --> B[Upload Study Material]
-
-    B --> C{Valid Document?}
-
-    C -->|No| D[Display Validation Error]
-    D --> B
-
-    C -->|Yes| E[Extract Text]
-    E --> F[Process Document]
-    F --> G[Generate Embeddings]
-    G --> H[(Knowledge Base)]
-
-    A --> I[Ask a Question]
-    I --> J[Retrieve Relevant Information]
-
-    H --> J
-
-    J --> K{Relevant Content Found?}
-
-    K -->|Yes| L[Generate AI Response]
-    K -->|No| M[Insufficient Information]
-
-    L --> N[Display Answer with Sources]
-    N --> O([Continue Conversation])
-    O --> I
-
-    style A fill:#2563EB,color:#fff
-    style B fill:#0891B2,color:#fff
-    style H fill:#7C3AED,color:#fff
-    style L fill:#059669,color:#fff
-    style N fill:#059669,color:#fff
-    style M fill:#DC2626,color:#fff
-    style D fill:#DC2626,color:#fff
-```
-
----
-
 ## Features
 
-### Implemented in the current application
-
-| Feature | Description |
-|---------|-------------|
-| AI Chat | Natural language interaction with Groq through LangChain.js |
-| Conversation Memory | Separate in-memory server sessions retain recent messages |
-| Markdown Responses | Assistant responses can be rendered as Markdown |
-| Clear Session | A clear action removes the selected in-memory conversation |
-| Loading and Error States | The UI shows request progress and safe API error messages |
-
-### Planned features (not implemented in the current application)
-
-| Feature | Description |
-|---------|-------------|
-| Document Upload | Upload PDF and text documents |
-| Text Extraction | Extract readable document content |
-| Semantic Search | Retrieve information based on meaning |
-| Document Q&A | Ask questions about uploaded materials |
-| Contextual Responses | Generate answers using retrieved information |
-| Source Citations | Reference relevant document sections |
-| Document Summarisation | Generate concise document summaries |
-| Quiz Generation | Create questions from study materials |
-| AI Agents | Select appropriate tools for user requests |
-| Human-in-the-Loop | Request approval before performing actions |
-| MCP Integration | Connect external tools through a standard protocol |
-
----
+- General chat and PDF questions with separate conversation context
+- Local text extraction and retrieval, follow-up questions and expandable source excerpts
+- Markdown answers, study prompts, excerpt summaries and quizzes
 
 ## Technology Stack
 
@@ -146,6 +85,8 @@ flowchart TD
 ---
 
 ## System Architecture
+
+**Design roadmap.** The diagrams and examples through the MCP section describe the target architecture. The current implementation uses the browser-based retrieval described above. Dense semantic search, persistent vector storage and agents are future work.
 
 The application follows a modular architecture that separates presentation, backend services, AI processing and knowledge retrieval.
 
@@ -676,25 +617,25 @@ flowchart LR
 
 ### Phase 1 — Application Foundation
 
-- [ ] React frontend
-- [ ] Express backend
-- [ ] Groq API integration
-- [ ] Conversational interface
+- [x] React frontend
+- [x] Express backend
+- [x] Groq API integration
+- [x] Conversational interface
 
 ### Phase 2 — Retrieval-Augmented Generation
 
-- [ ] Document upload
-- [ ] Text extraction
-- [ ] Document chunking
-- [ ] Vector embeddings
+- [x] Document upload
+- [x] Text extraction
+- [x] Document chunking
+- [x] Sparse TF-IDF vectors
 - [ ] Semantic search
-- [ ] Source citations
+- [x] Source citations
 
 ### Phase 3 — Intelligent Features
 
-- [ ] Conversation memory
-- [ ] Document summarisation
-- [ ] Quiz generation
+- [x] Conversation memory
+- [x] Excerpt summarisation
+- [x] Quiz generation
 - [ ] AI agents
 - [ ] Tool calling
 - [ ] Human-in-the-loop

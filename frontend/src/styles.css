@@ -38,3 +38,16 @@ a { color:#bcafff; text-decoration:underline }
   .prompts button { padding:8px 10px; font-size:12px; gap:5px }
   .welcome { padding-bottom:5vh }
 }
+form { padding-left:10px; gap:5px }
+form .clip { color:#c9befc; background:transparent }
+form .clip:hover:not(:disabled) { background:#302c46 }
+.attachment { display:flex; align-items:center; align-self:flex-start; max-width:100%; gap:8px; padding:5px 6px 5px 12px; background:#212033; color:#d7ccff; border-radius:12px; font-size:14px; margin-bottom:6px }
+.attachment span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+.attachment small { white-space:nowrap }
+.attachment button { padding:6px; border:0 }
+.notice { font-size:12px; line-height:1.4; margin-top:6px }
+details { margin-top:12px; font-size:14px; color:#c6c4d9 }
+summary { cursor:pointer; color:#c3afff }
+details p { padding:12px; background:#191a26; border-radius:12px }
+.conversation section { min-height:65px }
+@media (max-height:650px) { .welcome>svg { display:none } .welcome { padding:10px 0 } }

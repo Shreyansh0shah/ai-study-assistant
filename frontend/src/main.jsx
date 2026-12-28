@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
 import axios from "axios";
-import { LoaderCircle, ArrowUp, Trash2, BookOpen, Lightbulb, Code2, ListChecks } from "lucide-react";
+import { Paperclip, X, FileText, LoaderCircle, ArrowUp, Trash2, BookOpen, Lightbulb, Code2, ListChecks } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import "./styles.css";
 
@@ -17,6 +17,35 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
+  const picker = React.useRef(null);
+  const [pdf, setPdf] = useState(null);
+  const [reading, setReading] = useState("");
+  const busy = loading || Boolean(reading);
+
+  async function attach(event) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || busy) return;
+    setError("");
+    if (!/\.pdf$/i.test(file.name) || file.size > 10 * 1024 * 1024) {
+      setError("Choose a PDF up to 10 MB.");
+      return;
+    }
+    setReading("Opening PDF…");
+    try {
+      const {readPdf} = await import("./pdf.js");
+      const doc = await readPdf(file, setReading);
+      setPdf({...doc, id: newSessionId()});
+      field.current?.focus();
+    } catch (e) {
+      setError(e.name === "PasswordException" ? "Choose a PDF without password protection." :
+        e.constructor === Error && /^(Choose|Too much|No selectable)/.test(e.message)
+        ? e.message : "Could not read this PDF. Try another text-based PDF.");
+    } finally {
+      setReading("");
+    }
+  }
+
   const field = React.useRef(null);
   const thread = React.useRef(null);
   const empty = messages.length === 0;
@@ -29,24 +58,36 @@ function App() {
 
     setSessionId(newSessionId());
     setMessages([]);
+    setPdf(null);
+    setInput("");
     setError("");
   };
 
   const send = async (event) => {
     event.preventDefault();
     const message = input.trim();
-    if (!message || loading) return;
+    if (!message || busy) return;
+    const scope = pdf?.id || sessionId;
+    const history = messages.filter(m => m.scope === scope).slice(-20)
+      .map(({role, content}) => ({role, content}));
+    let sources;
+    try {
+      sources = pdf?.retrieve(message, history.at(-2)?.content);
+    } catch (err) {
+      setError(err.message);
+      return;
+    }
 
     setInput("");
     setError("");
-    setMessages((current) => [...current, { role: "user", content: message }]);
+    setMessages((current) => [...current, { role: "user", content: message, scope }]);
     setLoading(true);
 
     try {
-      const { data } = await api.post("/api/chat", { message, sessionId, history: messages.slice(-20) });
+      const { data } = await api.post("/api/chat", { message, sessionId, history, sources });
       setMessages((current) => [
         ...current,
-        { role: "assistant", content: data.answer },
+        { role: "assistant", content: data.answer, sources, filename: pdf?.name, scope },
       ]);
     } catch (requestError) {
       setMessages(current => current.slice(0, -1));
@@ -66,7 +107,7 @@ function App() {
         <BookOpen size={23} color="#b7a6ff" />
         <strong>AI Study Assistant</strong>
         {empty ? <small>Powered by Groq</small> :
-          <button onClick={clearChat} disabled={loading}><Trash2 size={15}/> Clear</button>}
+          <button onClick={clearChat} disabled={busy}><Trash2 size={15}/> Clear</button>}
       </header>
       <div className={empty ? "welcome" : "conversation"}>
         {empty ? <>
@@ -87,24 +128,42 @@ function App() {
           </svg>
           <h1>What are we <em>learning</em> today?</h1>
         </> : <section ref={thread} aria-live="polite">
-          {messages.map(({role, content}, i) =>
+          {messages.map(({role, content, sources, filename}, i) =>
             <article key={i} className={role}>
-              {role === "user" ? content : <ReactMarkdown>{content}</ReactMarkdown>}
+              {role === "user" ? content : <ReactMarkdown components={{img: () => null}}>{content}</ReactMarkdown>}
+              {sources && <details>
+                <summary>View excerpts · {filename}</summary>
+                {sources.map(({page, text}, n) => <p key={n}><b>Page {page}</b> · {text}</p>)}
+              </details>}
             </article>)}
           {loading && <small><LoaderCircle size={16} className="animate-spin"/> Thinking…</small>}
         </section>}
         {error && <p role="alert">{error}</p>}
+        <input hidden type="file" ref={picker} accept=".pdf,application/pdf" onChange={attach} aria-label="Choose PDF"/>
+        {reading ? <small role="status">{reading}</small> : pdf &&
+          <div className="attachment">
+            <FileText size={16}/><span title={pdf.name}>{pdf.name}</span>
+            <small>{pdf.pages} {pdf.pages === 1 ? "page" : "pages"}</small>
+            <button disabled={busy} onClick={() => {setPdf(null); setError("");}} aria-label="Remove PDF"><X size={16}/></button>
+          </div>}
         <form onSubmit={send}>
+          <button type="button" className="clip" disabled={busy} onClick={() => picker.current.click()}
+            title="Attach PDF (10 MB, 150 pages max)" aria-label="Attach PDF"><Paperclip size={20}/></button>
           <input ref={field} value={input} readOnly={loading} onChange={e => setInput(e.target.value)}
-            placeholder={empty ? "Ask a study question…" : "Ask a follow-up…"} aria-label="Study question"/>
-          <button disabled={loading || !input.trim()} aria-label="Send"><ArrowUp size={22}/></button>
+            placeholder={pdf ? "Ask about this PDF…" : empty ? "Ask a study question…" : "Ask a follow-up…"} aria-label="Study question"/>
+          <button disabled={busy || !input.trim()} aria-label="Send"><ArrowUp size={22}/></button>
         </form>
-        {empty && <div className="prompts">
-          {[
+        {pdf && <small className="notice">Groq receives your question, chat context and selected excerpts. Check answers against the source.</small>}
+        {empty && !reading && <div className="prompts">
+          {(pdf ? [
+            [BookOpen, "Summarize", "Summarize the main points in these excerpts."],
+            [Lightbulb, "Key ideas", "Explain the key ideas in this PDF in simple terms."],
+            [ListChecks, "Quiz me", "Quiz me on this PDF, one question at a time."]
+          ] : [
             [Lightbulb, "Explain a concept", "Explain how HTTPS works using a simple analogy."],
             [Code2, "Show an example", "Show me a short Java example of binary search and walk through it."],
             [ListChecks, "Quiz me", "Quiz me on SQL joins, one question at a time."]
-          ].map(([Icon, label, prompt]) =>
+          ]).map(([Icon, label, prompt]) =>
             <button key={label} onClick={() => { setInput(prompt); field.current.focus(); }}>
               <Icon size={16}/>{label}
             </button>)}
