@@ -1,8 +1,40 @@
 @import "tailwindcss";
 
-html,
-body,
-#root {
-  margin: 0;
-  min-height: 100%;
+body { background:#0c0d15; color:#f4f3fc; font-family:system-ui,sans-serif }
+main { height:100dvh; display:flex; flex-direction:column; background:radial-gradient(ellipse at 50% 39%,#7761ef12,transparent 58%) }
+header,button,form,small,.prompts { display:flex; align-items:center; gap:9px }
+header { padding:20px 4%; border-bottom:1px solid #ffffff0e; letter-spacing:-.4px }
+header :last-child:is(small,button) { margin-left:auto }
+small { color:#a29fb5; letter-spacing:0 }
+button { cursor:pointer; font-size:13px; color:#cbc9db; border:1px solid #313140; border-radius:24px; padding:9px 14px }
+button:hover:not(:disabled) { background:#292737; border-color:#8175af }
+button:disabled { cursor:default }
+.welcome,.conversation { display:flex; flex-direction:column; width:min(740px,92%); margin:auto; padding:24px 0 }
+.welcome { align-items:center; padding-bottom:10vh }
+.welcome>svg { filter:drop-shadow(0 0 32px #8972ff45) }
+h1 { font-size:clamp(30px,4vw,46px); line-height:1.14; font-weight:550; letter-spacing:-.05em; text-align:center; margin:14px 0 32px; text-wrap:balance }
+em { font-family:Georgia,serif; color:#bcafff; letter-spacing:-.03em }
+form { width:100%; background:#191a26; border:1px solid #454457; border-radius:22px; padding:12px 12px 12px 22px; box-shadow:0 12px 40px #0003 }
+form:focus-within { border-color:#ae9bff }
+input { flex:1; min-width:0; outline:none; font-size:16px }
+form button { background:#b9a8ff; color:#171329; padding:10px; border:none }
+form button:hover:not(:disabled) { background:#d1c7ff }
+.prompts { flex-wrap:wrap; justify-content:center; margin-top:20px }
+.prompts svg { color:#b8a6ff }
+.prompts button:first-child svg { color:#f6c987 }
+.prompts button:last-child svg { color:#85decb }
+.conversation { flex:1; min-height:0; gap:16px }
+section { flex:1; overflow:auto; padding:0 10px }
+article { overflow-wrap:anywhere; line-height:1.7; margin-bottom:24px }
+.user { margin-left:auto; width:fit-content; max-width:85%; background:#37305d; padding:10px 18px; border-radius:20px 20px 5px 20px; white-space:pre-wrap }
+article :is(p,pre,ul,ol) { margin:.7em 0 }
+article :is(h1,h2,h3) { font:bold 1.12em system-ui; text-align:left; letter-spacing:normal; margin:1em 0 .4em }
+article ul,article ol { list-style:revert; padding-left:24px }
+pre { overflow:auto; background:#1d1e2b; padding:16px; border-radius:12px }
+a { color:#bcafff; text-decoration:underline }
+[role=alert] { color:#ffbaba; margin-bottom:12px }
+@media(max-width:520px) {
+  header { padding:16px 4%; font-size:14px }
+  .prompts button { padding:8px 10px; font-size:12px; gap:5px }
+  .welcome { padding-bottom:5vh }
 }
