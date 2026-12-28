@@ -8,7 +8,7 @@ const app = express();
 app.use(cors({ origin: process.env.FRONTEND_URL || "http://localhost:5173" }));
 app.use(express.json({ limit: "1mb" }));
 
-const sessions = new Map();
+
 
 const placeholderKeys = new Set([
   "your_groq_api_key",
@@ -58,7 +58,13 @@ app.post("/api/chat", async (request, response) => {
       return response.status(500).json({ error: "Groq is not configured." });
     }
 
-    const history = sessions.get(sessionId) ?? [];
+    const turns = request.body.history ?? [];
+    if (!Array.isArray(turns) || turns.length > 20 ||
+        turns.some(t => !["user", "assistant"].includes(t?.role) || typeof t.content !== "string") ||
+        turns.reduce((n,t) => n + t.content.length, message.length) > 32000) {
+      return response.status(400).json({error: "Invalid or long conversation. Clear the chat and try again."});
+    }
+    const history = turns.map(t => t.role === "user" ? new HumanMessage(t.content) : new AIMessage(t.content));
     const messages = [
       new SystemMessage(
         "You are a concise, encouraging study assistant. Explain concepts clearly and ask a brief follow-up question when useful."
@@ -72,13 +78,6 @@ app.post("/api/chat", async (request, response) => {
       ? result.content
       : result.content.map((part) => part.type === "text" ? part.text : "").join("");
 
-    const nextHistory = [
-      ...history,
-      new HumanMessage(message.trim()),
-      new AIMessage(answer),
-    ].slice(-20);
-    sessions.set(sessionId, nextHistory);
-
     return response.json({ answer, sessionId });
   } catch (error) {
     console.error(
@@ -91,12 +90,8 @@ app.post("/api/chat", async (request, response) => {
   }
 });
 
-app.delete("/api/chat/:sessionId", (request, response) => {
-  sessions.delete(request.params.sessionId);
-  response.status(204).end();
-});
-
-const port = Number(process.env.PORT || 3001);
-app.listen(port, () => {
-  console.log(`AI Study Assistant backend listening on http://localhost:${port}`);
-});
+export default app;
+if (!process.env.VERCEL) {
+  const port = Number(process.env.PORT || 3001);
+  app.listen(port, () => console.log("Study backend listening on", port));
+}

@@ -17,8 +17,8 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const clearChat = async () => {
-    await api.delete(`/api/chat/${sessionId}`).catch(() => {});
+  const clearChat = () => {
+
     setSessionId(newSessionId());
     setMessages([]);
     setError("");
@@ -35,12 +35,14 @@ function App() {
     setLoading(true);
 
     try {
-      const { data } = await api.post("/api/chat", { message, sessionId });
+      const { data } = await api.post("/api/chat", { message, sessionId, history: messages.slice(-20) });
       setMessages((current) => [
         ...current,
         { role: "assistant", content: data.answer },
       ]);
     } catch (requestError) {
+      setMessages(current => current.slice(0, -1));
+      setInput(message);
       const detail =
         requestError.response?.data?.error ||
         "Unable to reach the study assistant.";
@@ -60,7 +62,7 @@ function App() {
           </div>
           <button
             className="flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-sm hover:bg-slate-800"
-            onClick={clearChat}
+            disabled={loading} onClick={clearChat}
           >
             <Trash2 size={16} /> Clear
           </button>
