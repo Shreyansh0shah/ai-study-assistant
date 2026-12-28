@@ -3,6 +3,8 @@
 
 
 # AI Study Assistant
+
+**[Live Demo](https://aistudyassistant-eosin.vercel.app)**
  
 ### Intelligent Document Understanding & Conversational AI
 
